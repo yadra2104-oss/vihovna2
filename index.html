@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кабінет класного керівника — ШФМК</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#bae6fd;border-radius:8px}
+  ::-webkit-scrollbar-track{background:#f0f9ff}
+  .chip-done{text-decoration:line-through;color:#94a3b8}
+  /* ---------- PRINT ---------- */
+  #printArea{display:none;font-family:'Times New Roman',Times,serif;color:#000;background:#fff}
+  @media print{
+    html,body{background:#fff!important;margin:0!important;padding:0!important}
+    body>*:not(#printArea){display:none!important}
+    #printArea{display:block!important}
+    #printArea table{width:100%;border-collapse:collapse;font-size:10pt}
+    #printArea th,#printArea td{border:1px solid #000;padding:2.5pt 4pt;text-align:left;vertical-align:top}
+    #printArea th{font-weight:bold;text-align:center}
+    #printArea tr{page-break-inside:avoid}
+    #printArea thead{display:table-header-group}
+    .p-inst{text-align:center;font-weight:bold;font-size:12pt;margin-bottom:4pt}
+    .p-approve{width:64mm;margin-left:auto;text-align:left;font-size:11pt;margin-bottom:6pt;line-height:1.3}
+    .p-title{text-align:center;font-weight:bold;font-size:13pt;margin:8pt 0 2pt;text-transform:uppercase}
+    .p-sub{text-align:center;font-size:11pt;margin-bottom:8pt}
+    .p-h{text-align:center;font-weight:bold;font-size:11.5pt;margin:10pt 0 4pt}
+    .p-sign{margin-top:16pt;font-size:11pt}
+    .p-section{page-break-before:always}
+    .p-first{page-break-before:avoid}
+    .p-plan table{font-size:8.5pt}
+    .p-list table{font-size:8.5pt}
+    .p-empty td{height:16pt}
+  }
+</style>
+<style id="pageStyle">@page{size:A4 portrait;margin:12mm 10mm}</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-50 via-white to-yellow-50 text-slate-800">
+
+<div id="app">
+  <div class="h-1.5 bg-gradient-to-r from-blue-600 via-blue-500 to-yellow-400"></div>
+
+  <!-- HEADER -->
+  <header class="bg-white/80 backdrop-blur border-b border-sky-100 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-[1500px] mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-blue-600 text-yellow-300 grid place-items-center shadow">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-[220px]">
+          <h1 class="text-lg font-extrabold text-blue-800 leading-tight">Кабінет класного керівника</h1>
+          <p id="institutionName" class="text-[11px] text-slate-500 leading-tight"></p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button data-action="export" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-900 text-sm font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="download" class="w-4 h-4"></i>Експорт даних (JSON)</button>
+          <button data-action="import" class="px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i>Імпорт даних (JSON)</button>
+          <div id="printMenuWrap" class="relative">
+            <button data-action="print-menu" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm"><i data-lucide="printer" class="w-4 h-4"></i>Друк<i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+            <div id="printMenu" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl border border-sky-100 shadow-xl overflow-hidden z-50">
+              <button data-action="print-list" class="w-full text-left px-4 py-2.5 text-sm hover:bg-sky-50 flex gap-2 items-center"><i data-lucide="users" class="w-4 h-4 text-blue-600"></i>Роздрукувати список групи</button>
+              <button data-action="print-passport" class="w-full text-left px-4 py-2.5 text-sm hover:bg-sky-50 flex gap-2 items-center"><i data-lucide="heart-handshake" class="w-4 h-4 text-blue-600"></i>Повний соціальний паспорт</button>
+              <button data-action="print-cat-pick" class="w-full text-left px-4 py-2.5 text-sm hover:bg-sky-50 flex gap-2 items-center"><i data-lucide="list" class="w-4 h-4 text-blue-600"></i>Окрема категорія соцпаспорту…</button>
+              <button data-action="print-plan" class="w-full text-left px-4 py-2.5 text-sm hover:bg-sky-50 flex gap-2 items-center"><i data-lucide="calendar-days" class="w-4 h-4 text-blue-600"></i>План виховної роботи</button>
+            </div>
+          </div>
+          <button data-action="settings" title="Налаштування" class="p-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50"><i data-lucide="settings" class="w-5 h-5 text-slate-600"></i></button>
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <label class="flex items-center gap-1.5 bg-blue-50 border border-blue-100 rounded-xl px-2 py-1.5 font-semibold text-blue-800">
+          <i data-lucide="users" class="w-4 h-4"></i>Група:
+          <select id="groupSelect" data-change="groupSwitch" class="bg-transparent font-bold outline-none cursor-pointer"></select>
+        </label>
+        <button data-action="group-new" class="flex items-center gap-1 bg-yellow-50 border border-yellow-200 rounded-xl px-2 py-1.5 font-semibold text-yellow-700 hover:bg-yellow-100"><i data-lucide="folder-plus" class="w-4 h-4"></i>Нова група</button>
+        <span id="yearChip" class="bg-white border border-sky-100 rounded-xl px-2 py-1.5 text-slate-600"></span>
+        <span id="teacherChip" class="bg-white border border-sky-100 rounded-xl px-2 py-1.5 text-slate-600"></span>
+        <span id="directorChip" class="bg-white border border-sky-100 rounded-xl px-2 py-1.5 text-slate-600"></span>
+      </div>
+    </div>
+    <!-- TABS -->
+    <nav class="max-w-[1500px] mx-auto px-4 pb-3 flex gap-2 flex-wrap">
+      <button data-action="tab" data-tab="students" id="tabBtn-students" class="px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i>Особисті дані студентів <span id="cntStudents" class="text-[10px] bg-black/10 rounded-full px-1.5"></span></button>
+      <button data-action="tab" data-tab="social" id="tabBtn-social" class="px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2"><i data-lucide="heart-handshake" class="w-4 h-4"></i>Соціальний паспорт групи</button>
+      <button data-action="tab" data-tab="plan" id="tabBtn-plan" class="px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2"><i data-lucide="calendar-days" class="w-4 h-4"></i>План виховної роботи</button>
+    </nav>
+  </header>
+
+  <main class="max-w-[1500px] mx-auto px-4 py-5">
+
+    <!-- TAB 1 -->
+    <section id="tab-students">
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm p-4">
+        <div class="flex flex-wrap gap-2 items-center">
+          <div class="relative flex-1 min-w-[220px]">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input data-input="studentSearch" placeholder="Пошук за П.І.Б., адресою, телефоном…" class="w-full pl-9 pr-3 py-2 rounded-xl border border-sky-200 bg-sky-50/40 text-sm outline-none focus:ring-2 focus:ring-blue-300">
+          </div>
+          <select data-change="fGender" class="px-3 py-2 rounded-xl border border-sky-200 text-sm bg-white"><option value="">Стать: усі</option><option value="Ч">Хлопці</option><option value="Ж">Дівчата</option></select>
+          <select data-change="fForm" class="px-3 py-2 rounded-xl border border-sky-200 text-sm bg-white"><option value="">Форма: усі</option><option value="Б">Бюджет</option><option value="К">Контракт</option></select>
+          <select data-change="fLocal" class="px-3 py-2 rounded-xl border border-sky-200 text-sm bg-white"><option value="">Проживання: усі</option><option value="local">Місцеві</option><option value="nonlocal">Іногородні</option></select>
+          <button data-action="student-add" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i>Додати студента</button>
+          <button data-action="print-list" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-900 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i>Друк документа</button>
+        </div>
+        <p id="studentsCount" class="text-xs text-slate-500 mt-2"></p>
+        <div class="overflow-x-auto mt-3 rounded-xl border border-sky-100">
+          <table class="min-w-[1250px] w-full text-sm">
+            <thead class="bg-gradient-to-r from-blue-600 to-blue-500 text-white text-xs">
+              <tr>
+                <th class="px-2 py-2.5 text-left w-10">№</th><th class="px-2 py-2.5 text-left">П.І.Б. студента</th>
+                <th class="px-2 py-2.5 text-left">Стать / форма</th><th class="px-2 py-2.5 text-left">Дата нар.</th>
+                <th class="px-2 py-2.5 text-left">Телефон студента</th><th class="px-2 py-2.5 text-left">Адреса батьків</th>
+                <th class="px-2 py-2.5 text-left">Адреса у м. Шостка</th><th class="px-2 py-2.5 text-left">Батьки</th>
+                <th class="px-2 py-2.5 text-left">Телефони батьків</th><th class="px-2 py-2.5 w-20">Дії</th>
+              </tr>
+            </thead>
+            <tbody id="studentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab-social" class="hidden">
+      <div class="flex justify-end mb-3 gap-2">
+        <button data-action="print-cat-pick" class="px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="list" class="w-4 h-4"></i>Дruk окремої категорії</button>
+        <button data-action="print-passport" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-900 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i>Друк документа</button>
+      </div>
+      <div id="socialWrap"></div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab-plan" class="hidden">
+      <div class="bg-white rounded-2xl border border-sky-100 shadow-sm p-4 mb-4 flex flex-wrap items-center gap-3">
+        <div class="flex rounded-xl overflow-hidden border border-blue-200">
+          <button data-action="sem" data-sem="sem1" id="semBtn-sem1" class="px-4 py-2 text-sm font-bold">І семестр</button>
+          <button data-action="sem" data-sem="sem2" id="semBtn-sem2" class="px-4 py-2 text-sm font-bold">ІІ семестр</button>
+        </div>
+        <div class="flex-1 min-w-[180px]">
+          <div class="flex justify-between text-xs text-slate-500 mb-1"><span>Виконання заходів семестру</span><span id="planProgressTxt"></span></div>
+          <div class="h-2.5 bg-sky-100 rounded-full overflow-hidden"><div id="planProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-yellow-400 rounded-full transition-all"></div></div>
+        </div>
+        <button data-action="month-add" class="px-3 py-2 rounded-xl bg-white border border-sky-200 hover:bg-sky-50 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i>Місяць</button>
+        <button data-action="print-plan" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-900 text-sm font-semibold flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i>Друк документа</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3 flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i>Клік по комірці — додати захід; клік по тексту заходу — редагувати; галочка — позначити виконання.</p>
+      <div id="planWrap"></div>
+    </section>
+  </main>
+
+  <footer class="max-w-[1500px] mx-auto px-4 pb-6 text-[11px] text-slate-400 flex items-center gap-1.5">
+    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>Дані зберігаються локально у вашому браузері (localStorage). Для перенесення між комп'ютерами користуйтеся «Експорт / Імпорт даних (JSON)».
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm overflow-y-auto p-4"></div>
+<div id="toast" class="hidden fixed bottom-5 right-5 z-[60] bg-blue-700 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+<div id="printArea"></div>
+
+<script>
+/* ================= UTILS ================= */
+const KEY='homeroom-cabinet-v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const $=s=>document.querySelector(s);
+const icons=()=>{ if(window.lucide) lucide.createIcons(); };
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),2600); }
+
+/* ================= CONSTANTS ================= */
+const DIRS=[
+ 'Національно-патріотичне виховання',
+ 'Трудове та екологічне виховання',
+ 'Морально-етичне, художньо-естетичне та родинно-сімейне виховання',
+ 'Подолання негативних явищ',
+ 'Формування професійної компетентності здобувачів освіти',
+ 'Виховання здорового способу життя',
+ 'Безпека життєдіяльності',
+ 'Вивчення індивідуальних особливостей здобувача освіти і формування студентського колективу',
+ 'Співпраця з родиною'
+];
+const C={
+ name:{k:'name',l:'ПІБ студента'}, group:{k:'group',l:'Група',auto:1},
+ birth:{k:'birth',l:'Дата народження'}, form:{k:'form',l:'Форма навчання'},
+ cert:{k:'cert',l:'Посвідчення (№, дата видачі)',t:'ta'},
+ address:{k:'address',l:'Домашня адреса, телефон',t:'ta'}
+};
+const CATS=[
+ {id:'noMother',icon:'user-x',title:'Студенти, що виховуються без матері',about:'про студентів, що виховуються без матері',cols:[C.name,C.group,C.birth,{k:'cert',l:'Посвідчення про смерть (№, дата видачі)',t:'ta'},C.address]},
+ {id:'largeFamily',icon:'users',title:"Багатодітні сім'ї студентів",about:"про багатодітні сім'ї студентів",cols:[C.name,C.group,{k:'childrenCount',l:"Кількість дітей у сім'ї"},{k:'childrenAges',l:'Вік дітей до 18 років'},C.address]},
+ {id:'lowIncome',icon:'wallet',title:"Сім'ї малозабезпечених студентів",about:"про сім'ї малозабезпечених студентів",cols:[C.name,C.group,C.form,{k:'certTerm',l:'Термін дії довідки'},C.address]},
+ {id:'divorced',icon:'heart-crack',title:'Студенти, батьки яких розлучені',about:'про студентів, батьки яких розлучені',cols:[C.name,C.group,{k:'livingWith',l:'З ким проживає (ПІБ, місце роботи)',t:'ta'},C.address]},
+ {id:'budget',icon:'landmark',title:'Студенти, що навчаються за державною формою навчання (бюджет)',about:'про студентів, що навчаються за державною формою навчання',cols:[C.name,C.birth,C.address]},
+ {id:'nonLocal',icon:'map-pin',title:'Місце проживання іногородніх студентів',about:'про місце проживання іногородніх студентів',cols:[C.name,C.group,{k:'homeAddress',l:'Домашня адреса, телефон',t:'ta'},{k:'shostkaAddress',l:'Адреса проживання у м. Шостка, телефон',t:'ta'}]},
+ {id:'hasChildren',icon:'baby',title:'Студенти, що мають дітей',about:'про студентів, що мають дітей',cols:[C.name,C.group,{k:'children',l:"Діти (ім'я, вік, № свідоцтва про народження)",t:'ta'},C.address]},
+ {id:'noFather',icon:'user-x',title:'Студенти, що виховуються без батька',about:'про студентів, що виховуються без батька',cols:[C.name,C.group,C.birth,{k:'cert',l:'Посвідчення про смерть (№, дата видачі)',t:'ta'},C.address]},
+ {id:'orphans',icon:'heart-handshake',title:'Студенти-сироти та позбавлені батьківського піклування',about:'про студентів-сиріт та позбавлених батьківського піклування',cols:[C.name,C.group,{k:'status',l:'Соціальний статус (біологічна сирота / позбавлений піклування)',t:'ta'},{k:'relatives',l:'Відомості про родичів',t:'ta'},{k:'guardians',l:'Відомості про опікунів',t:'ta'},{k:'health',l:"Стан здоров'я (діагноз)",t:'ta'}]},
+ {id:'disabled',icon:'accessibility',title:'Студенти з інвалідністю',about:'про студентів з інвалідністю',cols:[C.name,C.group,C.form,C.birth,{k:'cert',l:'№ посвідчення / медичного висновку (дата, термін дії)',t:'ta'},{k:'disGroup',l:'Група інвалідності'}]},
+ {id:'chornobyl',icon:'radiation',title:'Студенти, що потерпіли від Чорнобильської катастрофи',about:'про студентів, що потерпіли від Чорнобильської катастрофи',cols:[C.name,C.group,C.birth,C.cert,{k:'benefits',l:'Пільги'}]},
+ {id:'vpo',icon:'luggage',title:'Внутрішньо переміщені особи (ВПО)',about:'про студентів, що є внутрішньо переміщеними особами',cols:[C.name,C.group,C.form,C.birth,{k:'cert',l:'Довідка про взяття на облік (№, дата)',t:'ta'}]},
+ {id:'military',icon:'shield',title:'Студенти, які проходять військову службу',about:'про студентів, які проходять військову службу',cols:[C.name,C.group,C.form,C.birth,{k:'cert',l:'№ посвідчення учасника бойових дій (військовий квиток)',t:'ta'}]},
+ {id:'parentsUBD',icon:'medal',title:'Студенти, батьки яких є учасниками бойових дій (УБД)',about:'про студентів, батьки яких є учасниками бойових дій',cols:[C.name,C.group,C.form,C.birth,{k:'cert',l:'№ посвідчення учасника бойових дій',t:'ta'}]}
+];
+const SEM_LABEL={sem1:'І семестр',sem2:'ІІ семестр'};
+
+/* ================= SEED DATA ================= */
+function seedStudents(){
+ const rows=[
+ ["Венгрин Юрій Володимирович","Ч/Б","06.05.2007","+380962561280","м. Шостка, вул. Знаменська, 3а-55","","Венгрин Оксана Іллівна","ШФК ім. Івана Кожедуба","+380989078095",false],
+ ["Власенко Діана Андріївна","Ж/Б","21.08.2008","+380683898759","м. Шостка, вул. Онупрієнка, 5-61","","Власенко Світлана Іванівна; Власенко Андрій Миколайович","Шосткинська центральна районна лікарня; ФОП «Стрельцов»","+380965545972; +380987039906",false],
+ ["Власов Нікіта Сергійович","Ч/Б","10.10.2008","0681881577","с. Дорошівка, вул. Центральна, 43, Шосткинський р-н","","Власова Наталія Іванівна; Власов Сергій Миколайович","Домогосподарка; ЗСУ","0963737149; 0682790029",true],
+ ["Замес Анна Олександрівна","Ж/Б","18.07.2008","0977010914","м. Шостка, вул. Марата, 22-50","","Замес Людмила Федорівна","—","0667763182",false],
+ ["Конішевська Анна Олександрівна","Ж/Б","20.12.2007","0977922611","м. Шостка, вул. Марата, 25-111 (та смт Ямпіль, вул. Спасо-Преображенська, 31а-50)","м. Шостка, вул. Марата, 25-111","Конішевська Наталія Василівна; Конішевський Олександр Володимирович","Аутсорсингова компанія Ween Trade (менеджер телекомунікаційних послуг); КП ШКЗ «Імпульс» (оператор теплового пункту)","0967398897; 0675281240",true],
+ ["Котова Вікторія Олександрівна","Ж/Б","12.09.2007","0683205818","м. Дружба, вул. Зоряна, 34 (с. Ситне, вул. Вишнева, 29)","","Котова Ольга Миколаївна; Котов Олександр Дмитрович","Домогосподарка; Київська дистанція колій ПЧ-3 (монтер колії)","0966228942; 0681912919",true],
+ ["Литвиненко Юлія Андріївна","Ж/Б","26.04.2008","0958335149","с. Журавка, вул. Центральна, 39","м. Шостка, вул. Кожедуба, 2","Чухно Михайло Миколайович; Чухно Ірина Анатоліївна","тимчасово не працює; домогосподарка","0957669048; 0505596012",true],
+ ["Ліфіренко Дмитро Максимович","Ч/Б","16.07.2008","0677327403","м. Шостка, вул. Січнева, 5-12","","Ліфіренко Наталія Василівна; Ліфіренко Максим Миколайович","ТОВ «НВПХП»; ТОВ «НВПХП»","0975513394; 0964343963",false],
+ ["Неред Анна Сергіївна","Ж/Б","04.03.2008","+380967142176; +380952578509","м. Шостка, вул. Бульварна, 3-56","","Неред Олена Сергіївна; Неред Сергій Володимирович","ТОВ «Шосткинське Підприємство Харківенергоремонт»; ТОВ «Біотоп-Шостка»","+380953090305; +380502021456",false],
+ ["Остапенко Софія Андріївна","Ж/Б","23.02.2008","0935194660","м. Дружба, вул. Покровська, 3","","Остапенко Марина Павлівна; Остапенко Андрій Олександрович","Домогосподарка; Конотопська дистанція колії ПЧ-6 (монтер колії)","0966449347; 0638203702",true],
+ ["Позницький Владислав Олександрович","Ч/Б","22.11.2007","0683958224","м. Шостка, вул. Грушевського, 8-409","","Позницька Тетяна Миколаївна","ЗДО №11 «Казка»","0971616859",false],
+ ["Процюк Ілля Михайлович","Ч/Б","22.07.2008","+380950321969","м. Шостка, вул. Короленка, 53-20","","Процюк Тетяна Миколаївна; Процюк Михайло Анатолійович","ГУ ПФУ в Сумській обл.; В/Ч 3022","+380505557261; +380996021410",false],
+ ["Радченко Олександр Олександрович","Ч/Б","11.08.2008","0660750105","смт Зноб-Новгородське, вул. Пролетарська, 26","с. Клишки, вул. Бойка, 89","Радченко Яна Вадимівна","Магазин «Оксана»","0681085928",true],
+ ["Стенько Аліна Ігорівна","Ж/Б","21.04.2007","0994268905","м. Шостка, вул. Свободи, 43а-50","","Стенько Ольга Миколаївна; Стенько Ігор Іванович","ТОВ «НДІХП»; В/Ч 3022","0502540701",false],
+ ["Тесленко Валерія Олександрівна","Ж/Б","22.11.2007","0957883447","м. Шостка, пров. Червоний, 7","м. Шостка, пров. Озерний, 10","Гірька Марина Володимирівна; Тесленко Олександр Миколайович","ФОП «Овсепян А.»; не працює","0950091300; 0999774734",false],
+ ["Хохлова Софія Олександрівна","Ж/Б","03.02.2008","0969612359","м. Шостка, вул. Добровольців, 4","","Хохлова Світлана Василівна; Хохлов Олександр Васильович","м. Київ «Аркада-житло сервіс» (диспетчер); не працює","0970712359; 0968648417",false],
+ ["Шашко Ярослав Сергійович","Ч/Б","08.09.2007","0961033665","Шосткинський р-н, с. Зарічне, вул. Зелена, 24","","Шашко Сергій Іванович; Шашко Валентина Миколаївна","ФОП «Грибачова»; домогосподарка","0967641048; 0961808820",true],
+ ["Янкина Валерія Артурівна","Ж/Б","27.06.2008","0951725430; 0979689705","с. Богданівка, вул. Молодіжна, 1-1","м. Шостка, вул. Воронізька, 18-39","Янкина Інна В'ячеславівна; Янкин Артур Вікторович","Не працюють","0996833994; 0976031727",true]
+ ];
+ return rows.map((r,i)=>({id:'s'+(i+1),name:r[0],gf:r[1],birth:r[2],phone:r[3],addr:r[4],addrSh:r[5],parents:r[6],work:r[7],pphone:r[8],nonLocal:r[9]}));
+}
+function emptySocial(){ const o={}; CATS.forEach(c=>o[c.id]=[]); return o; }
+function seedSocial(st){
+ const by=i=>st[i]; const addr=s=>s.addr+(s.addrSh?' / '+s.addrSh:'')+', тел. '+s.phone;
+ const soc=emptySocial();
+ const R=(sid,vals)=>{const s=st.find(x=>x.id===sid); return Object.assign({id:uid(),studentId:sid,name:s?s.name:''},vals);};
+ soc.largeFamily=[R('s17',{childrenCount:'4',childrenAges:'4, 7, 11',address:'Шосткинський р-н, с. Зарічне, вул. Зелена, 24, тел. 0961808820'})];
+ soc.divorced=[
+  R('s1',{livingWith:'Венгрин Оксана Іллівна, ШФК ім. Івана Кожедуба, завідувач господарства',address:'м. Шостка, вул. Знаменська, 3а-55, тел. +380989078095'}),
+  R('s15',{livingWith:'Гірька Марина Володимирівна, ФОП «Овсепян А.»',address:'м. Шостка, пров. Озерний, 10, тел. 0950091300'}),
+  R('s4',{livingWith:'Замес Людмила Федорівна',address:'м. Шостка, вул. Марата, 22-50, тел. 0977010914'})];
+ soc.budget=st.map(s=>({id:uid(),studentId:s.id,name:s.name,birth:s.birth,address:addr(s)}));
+ soc.nonLocal=[
+  R('s3',{homeAddress:'Шосткинський р-н, смт Дорошівка, вул. Центральна, 43, тел. 0681881577',shostkaAddress:''}),
+  R('s5',{homeAddress:'Шосткинський р-н, смт Ямпіль, вул. Спасо-Преображенська, 31а-50, тел. 0977922611',shostkaAddress:'м. Шостка, вул. Марата, 25-111'}),
+  R('s6',{homeAddress:'Шосткинський р-н, с. Ситне, вул. Вишнева, 29, тел. 0683205818',shostkaAddress:''}),
+  R('s7',{homeAddress:'Шосткинський р-н, с. Журавка, вул. Центральна, 39, тел. 0958335149',shostkaAddress:'м. Шостка, вул. Кожедуба, 2'}),
+  R('s10',{homeAddress:'Шосткинський р-н, м. Дружба, вул. Покровська, 3, тел. 0935194660',shostkaAddress:''}),
+  R('s13',{homeAddress:'Шосткинський р-н, смт Зноб-Новгородське, вул. Пролетарська, 26 (ВПО), тел. 0660750105',shostkaAddress:'с. Клишки, вул. Бойка, 89'}),
+  R('s17',{homeAddress:'Шосткинський р-н, с. Зарічне, вул. Зелена, 24, тел. 0961033665',shostkaAddress:''}),
+  R('s18',{homeAddress:'Шосткинський р-н, с. Богданівка, вул. Молодіжна, 1-1, тел. 0951725430',shostkaAddress:'м. Шостка, вул. Воронізька, 18-39'})];
+ soc.noFather=[
+  R('s13',{birth:'11.08.2008',cert:'№134163 від 14.12.2012',address:'Шосткинський р-н, смт Зноб-Новгородське, вул. Пролетарська, 26'}),
+  R('s11',{birth:'22.11.2007',cert:'—',address:'м. Шостка, вул. Грушевського, 8-409, тел. 0683958224'})];
+ soc.disabled=[R('s2',{form:'Бюджет',birth:'21.08.2008',cert:'Медичний висновок №36, дійсний до 21.08.2026',disGroup:'—'})];
+ soc.chornobyl=[R('s7',{birth:'26.04.2008',cert:'Серія Д №091636 Н від 20.05.2011',benefits:'—'})];
+ soc.vpo=[
+  R('s13',{form:'Бюджет',birth:'11.08.2008',cert:'№5922-5002445682 від 23.12.2022'}),
+  R('s17',{form:'Бюджет',birth:'08.09.2007',cert:'№5914-7001700542 від 28.01.2023'}),
+  R('s1',{form:'Бюджет',birth:'06.05.2007',cert:'№5914-7001684806 від 09.01.2023'}),
+  R('s10',{form:'Бюджет',birth:'23.02.2008',cert:'№5922-5002923564 від 24.08.2023'}),
+  R('s6',{form:'Бюджет',birth:'12.09.2007',cert:'№5918-5003154180 від 08.03.2024'}),
+  R('s7',{form:'Бюджет',birth:'26.04.2008',cert:'№5914-7001685975 від 10.01.2023'}),
+  R('s18',{form:'Бюджет',birth:'27.06.2008',cert:'—'})];
+ soc.parentsUBD=[
+  R('s4',{form:'Бюджет',birth:'18.07.2008',cert:'№103002 від 12.04.2016'}),
+  R('s14',{form:'Бюджет',birth:'21.04.2007',cert:'МВ №006746 від 14.04.2015'})];
+ return soc;
+}
+function templateMonths(){
+ const M=(name,weeks)=>({id:uid(),name,weeks:weeks.map(l=>({id:uid(),label:l}))});
+ return {
+  sem1:{months:[
+   M('Вересень',['31.08–04.09','07.09–11.09','14.09–18.09','21.09–25.09','28.09–02.10']),
+   M('Жовтень',['05.10–09.10','12.10–16.10','19.10–23.10','26.10–30.10']),
+   M('Листопад',['02.11–06.11','09.11–13.11','16.11–20.11','23.11–27.11']),
+   M('Грудень',['30.11–04.12','07.12–11.12','14.12–18.12','21.12–25.12'])]},
+  sem2:{months:[
+   M('Січень',['04.01–08.01','11.01–15.01','18.01–22.01','25.01–29.01']),
+   M('Лютий',['01.02–05.02','08.02–12.02','15.02–19.02','22.02–26.02']),
+   M('Березень',['01.03–05.03','08.03–12.03','15.03–19.03','22.03–26.03']),
+   M('Квітень',['05.04–09.04','12.04–16.04','19.04–23.04','26.04–30.04']),
+   M('Травень',['03.05–07.05','10.05–14.05','17.05–21.05','24.05–28.05'])]}
+ };
+}
+function seedPlan(){
+ const plan=Object.assign({events:[]},templateMonths());
+ const m1=plan.sem1.months;
+ const E=(mi,wi,d,text)=>plan.events.push({id:uid(),m:m1[mi].id,w:m1[mi].weeks[wi].id,d,text,done:false});
+ // ВЕРЕСЕНЬ
+ E(0,0,0,'01.09.2026 – класна година «Мова гідності, мова єднання» до Дня знань');
+ E(0,0,0,'02.09.2026 – участь у заходах до Дня визволення м. Шостка від фашистських загарбників та міських заходів до Дня міста');
+ E(0,1,0,'Участь у міській акції до Всесвітнього дня контрацепції «СТОП-СНІД»');
+ E(0,3,0,'21.09 – День миру в Україні (виховна година)');
+ E(0,4,0,'01.10.2026 – класна година «Слава Україні! Героям слава!» до Дня захисників та захисниць України');
+ E(0,4,0,'01.10.2026 – загальноколеджна виховна година до Дня захисників та захисниць України, Дня українського козацтва');
+ E(0,2,1,'Виховна година «Ми за чисте довкілля»');
+ E(0,2,1,'Організація і проведення днів довкілля на території коледжу (за окремим графіком)');
+ E(0,4,1,'Загальноколеджна толока «Майбутні медики за чисту країну»');
+ E(0,2,2,'Участь у культурно-масових заходах бібліотеки коледжу');
+ E(0,0,3,"Ознайомлення здобувачів освіти з нормативними документами, що регламентують їх права та обов'язки в коледжі. Правила внутрішнього розпорядку");
+ E(0,1,4,'Загальні збори групи. Вирішення організаційних питань');
+ E(0,4,4,'Залучення здобувачів до участі в роботі наукових гуртків');
+ E(0,0,5,'Міська естафета, присвячена визволенню м. Шостка від фашистських загарбників');
+ E(0,1,5,'Спортивний загальноколеджний захід «Розминка з чемпіоном»');
+ E(0,1,5,'Участь у міських заходах, присвячених Дню студентського спорту');
+ E(0,0,6,'Інструктаж з БЖ (повторний) на початку навчального року. Дії під час сигналу «Повітряна тривога»');
+ E(0,1,7,'Вибори студактиву в академічних групах, вибори в студентський сенат');
+ E(0,2,7,'Анкетування здобувачів освіти з метою корекції соціального паспорту');
+ [0,1,3,4].forEach(w=>E(0,w,8,'Індивідуальна робота'));
+ // ЖОВТЕНЬ
+ E(1,1,0,'14.10.2026 – класна година «Героїв Україна пам\'ятає» до Дня заснування УПА');
+ E(1,0,2,'Загальноколеджні заходи до Дня працівників освіти «Тобі мій вчителю дарую», «Спасибі Вам, що Ви на світі є!»');
+ E(1,2,2,'Виховна година «Милосердними маємо бути заради всього живого»');
+ E(1,3,2,'Загальноколеджний виховний захід «Козацький дух непереможний!»');
+ E(1,0,4,'Виховна година до Тижня хоспісної та паліативної допомоги');
+ E(1,2,6,'Бесіда з мінної безпеки');
+ E(1,0,8,'Індивідуальна робота'); E(1,1,8,'Організація і проведення батьківських зборів'); E(1,2,8,'Індивідуальна робота'); E(1,3,8,'Індивідуальна робота');
+ // ЛИСТОПАД
+ E(2,1,0,'Виховна година до Дня української писемності та мови «Мово моя калинова, мово моя солов\'їна!»');
+ E(2,2,0,'21.11.2026 – класна година «День гідності та свободи» до Дня Гідності та Свободи');
+ E(2,3,0,'28.11.2026 – класна година «Біль серця…» до Дня пам\'яті жертв голодоморів');
+ E(2,0,2,'Бібліографічний огляд «Історичні постаті України» (бібліотека)');
+ E(2,2,2,'Участь у заходах, присвячених Дню студента');
+ E(2,0,3,'Загальні збори групи. Підсумки навчання та відвідування');
+ E(2,1,7,'Підготовка та участь у тижневиках правових знань «Права людини»');
+ [0,1,2,3].forEach(w=>E(2,w,8,'Індивідуальна робота'));
+ // ГРУДЕНЬ
+ E(3,0,0,'06.12.2026 – класна година «За Україну, за народ!» до Дня Збройних сил України');
+ E(3,0,2,'02.12.2026 – акція «Моя турбота» до Міжнародного дня людей з інвалідністю');
+ E(3,3,2,'Відкриття Новорічної ялинки коледжу. Участь у міських заходах до Новорічних та Різдвяних свят');
+ E(3,1,4,'Виховна година «Тиждень профілактики ВІЛ/СНІДу»');
+ E(3,2,7,'Загальні збори групи. Підсумки закінчення аудиторних занять. Підготовка до сесії');
+ E(3,3,6,'Виховна година «Новорічні та Різдвяні свята». Інструктаж з ТБ перед зимовими канікулами');
+ [0,1,2,3].forEach(w=>E(3,w,8,'Індивідуальна робота'));
+ return plan;
+}
+function seedDb(){
+ const students=seedStudents();
+ const gr={id:'g4la',name:'4Ла',teacher:'Анікушин Роман Сергійович',students,social:seedSocial(students),plan:seedPlan()};
+ return {version:1,institution:'Комунальний заклад Сумської обласної ради «Шосткинський фаховий медичний коледж»',year:'2026–2027 н.р.',director:'Марина АМЕЛІНА',activeGroupId:'g4la',groups:{g4la:gr}};
+}
+
+/* ================= STATE ================= */
+let db;
+function save(){ localStorage.setItem(KEY,JSON.stringify(db)); }
+function load(){
+ try{ const raw=localStorage.getItem(KEY); if(raw){ const p=JSON.parse(raw); if(p&&p.groups&&p.activeGroupId){ db=p; migrate(); return; } } }catch(e){}
+ db=seedDb(); save();
+}
+function migrate(){
+ Object.values(db.groups).forEach(gr=>{
+  if(!gr.social) gr.social=emptySocial();
+  CATS.forEach(c=>{ if(!gr.social[c.id]) gr.social[c.id]=[]; });
+  if(!gr.plan) gr.plan=Object.assign({events:[]},templateMonths());
+  if(!gr.plan.events) gr.plan.events=[];
+ });
+ if(!db.groups[db.activeGroupId]) db.activeGroupId=Object.keys(db.groups)[0];
+}
+const g=()=>db.groups[db.activeGroupId];
+const ui={tab:'students',sem:'sem1',search:'',fGender:'',fForm:'',fLocal:'',openCats:new Set()};
+
+/* ================= MODAL ================= */
+let pendingConfirm=null,promptCb=null;
+function openModal(html){
+ const o=$('#modalOverlay');
+ o.innerHTML='<div class="max-w-2xl mx-auto my-6 bg-white rounded-2xl shadow-2xl border border-sky-100 overflow-hidden">'+html+'</div>';
+ o.classList.remove('hidden'); icons();
+}
+function closeModal(){ $('#modalOverlay').classList.add('hidden'); $('#modalOverlay').innerHTML=''; pendingConfirm=null; promptCb=null; }
+$('#modalOverlay').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); $('#printMenu').classList.add('hidden'); } });
+function modalHead(t){ return '<div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-600 to-blue-500 text-white"><h3 class="font-bold">'+t+'</h3><button data-action="modal-close" class="p-1 hover:bg-white/20 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button></div>'; }
+function confirmDlg(msg,cb){ pendingConfirm=cb;
+ openModal(modalHead('Підтвердження')+'<div class="p-5"><p class="text-sm text-slate-700">'+esc(msg)+'</p><div class="mt-5 flex justify-end gap-2"><button data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button data-action="confirm-yes" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold">Підтвердити</button></div></div>');
+}
+function promptDlg(title,value,cb){ promptCb=cb;
+ openModal(modalHead(title)+'<form id="promptForm" class="p-5"><input name="val" value="'+esc(value)+'" class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm" required><div class="mt-4 flex justify-end gap-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Зберегти</button></div></form>');
+ $('#promptForm').addEventListener('submit',e=>{e.preventDefault(); const v=e.target.val.value.trim(); if(v&&promptCb)promptCb(v); closeModal();});
+}
+const inp=(label,name,val,req,type)=>'<label class="block"><span class="text-xs font-semibold text-slate-500">'+label+'</span><input name="'+name+'" value="'+esc(val||'')+'" '+(req?'required':'')+' class="mt-1 w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-blue-300 outline-none" '+(type?'type="'+type+'"':'')+'></label>';
+const ta=(label,name,val)=>'<label class="block"><span class="text-xs font-semibold text-slate-500">'+label+'</span><textarea name="'+name+'" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-blue-300 outline-none">'+esc(val||'')+'</textarea></label>';
+
+/* ================= RENDER: HEADER ================= */
+function renderHeader(){
+ $('#institutionName').textContent=db.institution;
+ $('#yearChip').innerHTML='📅 '+esc(db.year);
+ $('#teacherChip').innerHTML='👨‍🏫 Класний керівник: <b>'+esc(g().teacher)+'</b>';
+ $('#directorChip').innerHTML='🏛 Директор: <b>'+esc(db.director)+'</b>';
+ $('#groupSelect').innerHTML=Object.values(db.groups).map(gr=>'<option value="'+gr.id+'" '+(gr.id===db.activeGroupId?'selected':'')+'>'+esc(gr.name)+'</option>').join('');
+ $('#cntStudents').textContent=g().students.length;
+ ['students','social','plan'].forEach(t=>{
+  const b=$('#tabBtn-'+t);
+  b.className='px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition '+(ui.tab===t?'bg-blue-600 text-white shadow':'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50');
+ });
+}
+function renderApp(){
+ renderHeader();
+ ['students','social','plan'].forEach(t=>$('#tab-'+t).classList.toggle('hidden',ui.tab!==t));
+ if(ui.tab==='students') renderStudentRows();
+ if(ui.tab==='social') renderSocial();
+ if(ui.tab==='plan') renderPlan();
+ icons();
+}
+
+/* ================= RENDER: STUDENTS ================= */
+function filteredStudents(){
+ const q=ui.search.toLowerCase();
+ return g().students.filter(s=>{
+  if(q){ const hay=(s.name+' '+s.addr+' '+s.addrSh+' '+s.phone+' '+s.parents+' '+s.pphone).toLowerCase(); if(!hay.includes(q)) return false; }
+  if(ui.fGender&&!s.gf.startsWith(ui.fGender)) return false;
+  if(ui.fForm&&!s.gf.endsWith(ui.fForm)) return false;
+  if(ui.fLocal==='local'&&s.nonLocal) return false;
+  if(ui.fLocal==='nonlocal'&&!s.nonLocal) return false;
+  return true;
+ });
+}
+function renderStudentRows(){
+ const list=filteredStudents(); const all=g().students;
+ const boys=all.filter(s=>s.gf.startsWith('Ч')).length;
+ $('#studentsCount').textContent='Показано: '+list.length+' із '+all.length+' • Хлопців: '+boys+' • Дівчат: '+(all.length-boys);
+ $('#studentsBody').innerHTML=list.map(s=>{
+  const n=all.indexOf(s)+1;
+  const gfBadge='<span class="px-2 py-0.5 rounded-full text-[11px] font-bold '+(s.gf.startsWith('Ч')?'bg-sky-100 text-sky-700':'bg-yellow-100 text-yellow-700')+'">'+esc(s.gf)+'</span>';
+  return '<tr class="border-b border-sky-50 hover:bg-sky-50/60 align-top">'
+  +'<td class="px-2 py-2 text-slate-400">'+n+'</td>'
+  +'<td class="px-2 py-2 font-semibold text-slate-800">'+esc(s.name)+(s.nonLocal?' <span title="Іногородній" class="inline-block align-middle"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-yellow-500 inline"></i></span>':'')+'</td>'
+  +'<td class="px-2 py-2">'+gfBadge+'</td>'
+  +'<td class="px-2 py-2 whitespace-nowrap">'+esc(s.birth)+'</td>'
+  +'<td class="px-2 py-2 whitespace-nowrap text-xs">'+esc(s.phone).replace(/; /g,'<br>')+'</td>'
+  +'<td class="px-2 py-2 text-xs max-w-[220px]">'+esc(s.addr)+'</td>'
+  +'<td class="px-2 py-2 text-xs max-w-[180px]">'+(esc(s.addrSh)||'<span class="text-slate-300">—</span>')+'</td>'
+  +'<td class="px-2 py-2 text-xs max-w-[240px]">'+esc(s.parents)+'<div class="text-slate-400 mt-0.5">'+esc(s.work)+'</div></td>'
+  +'<td class="px-2 py-2 text-xs whitespace-nowrap">'+esc(s.pphone).replace(/; /g,'<br>')+'</td>'
+  +'<td class="px-2 py-2"><div class="flex gap-1">'
+  +'<button data-action="student-edit" data-id="'+s.id+'" title="Редагувати" class="p-1.5 rounded-lg hover:bg-blue-100 text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>'
+  +'<button data-action="student-del" data-id="'+s.id+'" title="Видалити" class="p-1.5 rounded-lg hover:bg-red-100 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>'
+  +'</div></td></tr>';
+ }).join('')||'<tr><td colspan="10" class="text-center py-8 text-slate-400">Нічого не знайдено</td></tr>';
+ icons();
+}
+function openStudentModal(id){
+ const s=id?g().students.find(x=>x.id===id):{gf:'Ч/Б'};
+ const gfOpts=['Ч/Б','Ж/Б','Ч/К','Ж/К'].map(o=>'<option '+(s.gf===o?'selected':'')+'>'+o+'</option>').join('');
+ openModal(modalHead(id?'Редагувати студента':'Новий студент')
+ +'<form id="studentForm" data-id="'+(id||'')+'" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">'
+ +'<div class="sm:col-span-2">'+inp('П.І.Б. студента *','name',s.name,true)+'</div>'
+ +'<label class="block"><span class="text-xs font-semibold text-slate-500">Стать / форма навчання</span><select name="gf" class="mt-1 w-full px-3 py-2 rounded-xl border border-sky-200 text-sm">'+gfOpts+'</select></label>'
+ +inp('Дата народження (ДД.ММ.РРРР)','birth',s.birth)
+ +inp('Телефон студента','phone',s.phone)
+ +'<label class="flex items-end gap-2 pb-2"><input type="checkbox" name="nonLocal" '+(s.nonLocal?'checked':'')+' class="w-4 h-4 accent-blue-600"><span class="text-sm">Іногородній студент</span></label>'
+ +'<div class="sm:col-span-2">'+ta('Адреса батьків (постійна реєстрація)','addr',s.addr)+'</div>'
+ +'<div class="sm:col-span-2">'+ta('Адреса проживання у м. Шостка','addrSh',s.addrSh)+'</div>'
+ +'<div class="sm:col-span-2">'+ta('П.І.Б. батьків (мати; батько)','parents',s.parents)+'</div>'
+ +'<div class="sm:col-span-2">'+ta('Місце роботи батьків','work',s.work)+'</div>'
+ +'<div class="sm:col-span-2">'+inp('Телефони батьків','pphone',s.pphone)+'</div>'
+ +'<div class="sm:col-span-2 flex justify-end gap-2 mt-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Зберегти</button></div>'
+ +'</form>');
+ $('#studentForm').addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  const obj={name:f.get('name').trim(),gf:f.get('gf'),birth:f.get('birth').trim(),phone:f.get('phone').trim(),addr:f.get('addr').trim(),addrSh:f.get('addrSh').trim(),parents:f.get('parents').trim(),work:f.get('work').trim(),pphone:f.get('pphone').trim(),nonLocal:!!f.get('nonLocal')};
+  if(id){ Object.assign(g().students.find(x=>x.id===id),obj); } else { obj.id=uid(); g().students.push(obj); }
+  save(); closeModal(); renderStudentRows(); renderHeader(); toast('Збережено ✔');
+ });
+}
+
+/* ================= RENDER: SOCIAL ================= */
+function statCard(icon,label,val,color){
+ return '<div class="bg-white rounded-2xl border border-sky-100 shadow-sm p-3 flex items-center gap-3"><div class="w-10 h-10 rounded-xl grid place-items-center '+color+'"><i data-lucide="'+icon+'" class="w-5 h-5"></i></div><div><div class="text-xl font-extrabold text-slate-800 leading-none">'+val+'</div><div class="text-[11px] text-slate-500 mt-1">'+label+'</div></div></div>';
+}
+function renderSocial(){
+ const gr=g(),soc=gr.social,n=gr.students.length;
+ const budget=gr.students.filter(s=>s.gf.endsWith('Б')).length;
+ let h='<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-5">'
+ +statCard('users','Усього в групі',n,'bg-blue-100 text-blue-700')
+ +statCard('landmark','Бюджет',budget,'bg-sky-100 text-sky-700')
+ +statCard('wallet','Контракт',n-budget,'bg-yellow-100 text-yellow-700')
+ +statCard('luggage','ВПО',soc.vpo.length,'bg-blue-100 text-blue-700')
+ +statCard('medal','Батьки — УБД',soc.parentsUBD.length,'bg-yellow-100 text-yellow-700')
+ +statCard('users','Багатодітні',soc.largeFamily.length,'bg-sky-100 text-sky-700')
+ +statCard('map-pin','Іногородні',soc.nonLocal.length,'bg-yellow-100 text-yellow-700')
+ +statCard('accessibility','З інвалідністю',soc.disabled.length,'bg-blue-100 text-blue-700')
+ +'</div><div class="space-y-3">';
+ CATS.forEach(cat=>{
+  const rows=soc[cat.id],open=ui.openCats.has(cat.id);
+  h+='<div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">'
+  +'<button data-action="cat-toggle" data-id="'+cat.id+'" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-sky-50/60 text-left">'
+  +'<span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 grid place-items-center shrink-0"><i data-lucide="'+cat.icon+'" class="w-4.5 h-4.5"></i></span>'
+  +'<span class="flex-1 font-bold text-sm text-slate-700">'+esc(cat.title)+'</span>'
+  +'<span class="text-xs font-bold px-2 py-0.5 rounded-full '+(rows.length?'bg-yellow-100 text-yellow-700':'bg-slate-100 text-slate-400')+'">'+rows.length+'</span>'
+  +'<i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition '+(open?'rotate-180':'')+'"></i></button>';
+  if(open){
+   h+='<div class="px-4 pb-4"><div class="flex gap-2 mb-3">'
+   +'<button data-action="soc-add" data-cat="'+cat.id+'" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Додати запис</button>'
+   +'<button data-action="cat-print" data-cat="'+cat.id+'" class="px-3 py-1.5 rounded-xl bg-yellow-400 text-blue-900 text-xs font-semibold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Друк категорії</button></div>'
+   +'<div class="overflow-x-auto rounded-xl border border-sky-100"><table class="w-full text-xs min-w-[600px]"><thead class="bg-sky-50 text-slate-600"><tr><th class="px-2 py-2 text-left w-8">№</th>'
+   +cat.cols.map(c=>'<th class="px-2 py-2 text-left">'+esc(c.l)+'</th>').join('')+'<th class="px-2 py-2 w-20">Дії</th></tr></thead><tbody>';
+   h+=rows.map((r,i)=>'<tr class="border-t border-sky-50 align-top hover:bg-sky-50/40"><td class="px-2 py-2 text-slate-400">'+(i+1)+'</td>'
+    +cat.cols.map(c=>'<td class="px-2 py-2">'+esc(c.auto==='group'?gr.name:(r[c.k]||'—'))+'</td>').join('')
+    +'<td class="px-2 py-2"><div class="flex gap-1"><button data-action="soc-edit" data-cat="'+cat.id+'" data-id="'+r.id+'" class="p-1 rounded hover:bg-blue-100 text-blue-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button data-action="soc-del" data-cat="'+cat.id+'" data-id="'+r.id+'" class="p-1 rounded hover:bg-red-100 text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></td></tr>').join('')
+    ||'<tr><td colspan="'+(cat.cols.length+2)+'" class="text-center py-5 text-slate-300">Записів немає</td></tr>';
+   h+='</tbody></table></div></div>';
+  }
+  h+='</div>';
+ });
+ $('#socialWrap').innerHTML=h+'</div>'; icons();
+}
+function autoFillVal(st,k){
+ switch(k){
+  case 'name':return st.name; case 'birth':return st.birth;
+  case 'form':return st.gf.endsWith('Б')?'Бюджет':'Контракт';
+  case 'address':return st.addr+(st.addrSh?' / '+st.addrSh:'')+(st.phone?', тел. '+st.phone:'');
+  case 'homeAddress':return st.addr+(st.phone?', тел. '+st.phone:'');
+  case 'shostkaAddress':return st.addrSh;
+  default:return undefined;
+ }
+}
+function openSocModal(catId,rowId){
+ const cat=CATS.find(c=>c.id===catId);
+ const row=rowId?g().social[catId].find(r=>r.id===rowId):{};
+ const stOpts='<option value="">— обрати студента (автозаповнення) —</option>'+g().students.map(s=>'<option value="'+s.id+'" '+(row.studentId===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('');
+ let fields='';
+ cat.cols.forEach(c=>{ if(c.auto) return; fields+='<div class="sm:col-span-2">'+(c.t==='ta'?ta(c.l,c.k,row[c.k]):inp(c.l,c.k,row[c.k]))+'</div>'; });
+ openModal(modalHead(cat.title)
+ +'<form id="socForm" data-cat="'+catId+'" data-id="'+(rowId||'')+'" class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">'
+ +'<div class="sm:col-span-2"><label class="block"><span class="text-xs font-semibold text-slate-500">Прив\'язка до студента</span><select id="socStudent" data-change="socStudent" class="mt-1 w-full px-3 py-2 rounded-xl border border-sky-200 text-sm">'+stOpts+'</select></label></div>'
+ +fields
+ +'<div class="sm:col-span-2 flex justify-end gap-2 mt-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Зберегти</button></div></form>');
+ $('#socForm').addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target); const obj={};
+  cat.cols.forEach(c=>{ if(!c.auto) obj[c.k]=(f.get(c.k)||'').trim(); });
+  obj.studentId=$('#socStudent').value||'';
+  if(rowId){ Object.assign(g().social[catId].find(r=>r.id===rowId),obj); }
+  else { obj.id=uid(); g().social[catId].push(obj); }
+  save(); closeModal(); renderSocial(); toast('Збережено ✔');
+ });
+}
+
+/* ================= RENDER: PLAN ================= */
+function semMonthIds(sem){ return new Set(g().plan[sem].months.map(m=>m.id)); }
+function renderPlan(){
+ const plan=g().plan,months=plan[ui.sem].months,ids=semMonthIds(ui.sem);
+ const evs=plan.events.filter(e=>ids.has(e.m));
+ const done=evs.filter(e=>e.done).length;
+ $('#planProgressTxt').textContent=done+' / '+evs.length;
+ $('#planProgressBar').style.width=(evs.length?Math.round(done/evs.length*100):0)+'%';
+ ['sem1','sem2'].forEach(s=>{ $('#semBtn-'+s).className='px-4 py-2 text-sm font-bold '+(ui.sem===s?'bg-blue-600 text-white':'bg-white text-slate-600 hover:bg-sky-50'); });
+ let h='';
+ months.forEach(m=>{
+  h+='<div class="bg-white rounded-2xl border border-sky-100 shadow-sm mb-5 overflow-hidden">'
+  +'<div class="px-4 py-3 bg-gradient-to-r from-blue-50 to-yellow-50 flex items-center gap-2 flex-wrap">'
+  +'<h3 class="font-extrabold text-blue-800">'+esc(m.name)+'</h3>'
+  +'<button data-action="month-edit" data-m="'+m.id+'" title="Перейменувати місяць" class="p-1 rounded hover:bg-blue-100 text-blue-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>'
+  +'<span class="flex-1"></span>'
+  +'<button data-action="week-add" data-m="'+m.id+'" class="px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 text-xs font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Тиждень</button>'
+  +'<button data-action="month-del" data-m="'+m.id+'" class="px-2.5 py-1.5 rounded-lg bg-white border border-red-200 text-red-500 text-xs font-semibold flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Місяць</button>'
+  +'</div><div class="overflow-x-auto"><table class="w-full text-xs border-collapse" style="min-width:'+(240+m.weeks.length*190)+'px">'
+  +'<thead><tr class="bg-blue-600 text-white"><th class="border border-blue-500 px-2 py-2 text-left w-[240px]">Напрям виховання</th>'
+  +m.weeks.map(w=>'<th class="border border-blue-500 px-2 py-2 min-w-[190px]"><div class="flex items-center justify-center gap-1">'+esc(w.label)
+   +'<button data-action="week-edit" data-m="'+m.id+'" data-w="'+w.id+'" class="p-0.5 rounded hover:bg-white/20" title="Змінити тиждень"><i data-lucide="pencil" class="w-3 h-3"></i></button>'
+   +'<button data-action="week-del" data-m="'+m.id+'" data-w="'+w.id+'" class="p-0.5 rounded hover:bg-white/20" title="Видалити тиждень"><i data-lucide="x" class="w-3 h-3"></i></button></div></th>').join('')
+  +'</tr></thead><tbody>';
+  DIRS.forEach((d,di)=>{
+   h+='<tr class="align-top"><th class="border border-sky-100 bg-sky-50/70 px-2 py-2 text-left font-semibold text-slate-600">'+esc(d)+'</th>';
+   m.weeks.forEach(w=>{
+    const cellEvs=plan.events.filter(e=>e.m===m.id&&e.w===w.id&&e.d===di);
+    h+='<td data-action="cell-add" data-m="'+m.id+'" data-w="'+w.id+'" data-d="'+di+'" class="border border-sky-100 px-1.5 py-1.5 cursor-pointer hover:bg-yellow-50/60 group">'
+    +cellEvs.map(ev=>'<div class="flex items-start gap-1.5 rounded-lg border px-2 py-1 mb-1 '+(ev.done?'bg-sky-50 border-sky-200':'bg-yellow-50 border-yellow-200')+'">'
+     +'<input type="checkbox" data-action="event-toggle" data-id="'+ev.id+'" '+(ev.done?'checked':'')+' class="mt-0.5 w-3.5 h-3.5 accent-blue-600 shrink-0" title="Виконано">'
+     +'<span data-action="event-edit" data-id="'+ev.id+'" class="flex-1 leading-snug '+(ev.done?'chip-done':'')+'" title="'+esc(ev.text)+'">'+esc(ev.text)+'</span></div>').join('')
+    +'<div class="text-center text-slate-300 opacity-0 group-hover:opacity-100"><i data-lucide="plus" class="w-3.5 h-3.5 inline"></i></div></td>';
+   });
+   h+='</tr>';
+  });
+  h+='</tbody></table></div></div>';
+ });
+ $('#planWrap').innerHTML=h||'<p class="text-slate-400 text-center py-10">Місяців немає. Додайте місяць.</p>'; icons();
+}
+function openEventModal(mId,wId,d,evId){
+ const plan=g().plan;
+ const ev=evId?plan.events.find(e=>e.id===evId):null;
+ const month=plan[ui.sem].months.find(x=>x.id===(ev?ev.m:mId));
+ const week=month?month.weeks.find(w=>w.id===(ev?ev.w:wId)):null;
+ const ctx=(month?month.name:'')+' • '+(week?week.label:'')+' • '+DIRS[ev?ev.d:d];
+ openModal(modalHead(ev?'Редагувати захід':'Новий захід')
+ +'<form id="eventForm" data-m="'+mId+'" data-w="'+wId+'" data-d="'+d+'" data-id="'+(evId||'')+'" class="p-5">'
+ +'<p class="text-xs text-slate-500 mb-3">'+esc(ctx)+'</p>'
+ +'<textarea name="text" rows="4" required placeholder="Текст заходу (дата, назва, форма проведення)…" class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm focus:ring-2 focus:ring-blue-300 outline-none">'+esc(ev?ev.text:'')+'</textarea>'
+ +'<label class="flex items-center gap-2 mt-3"><input type="checkbox" name="done" '+(ev&&ev.done?'checked':'')+' class="w-4 h-4 accent-blue-600"><span class="text-sm">Захід виконано</span></label>'
+ +'<div class="mt-5 flex justify-between gap-2">'
+ +(ev?'<button type="button" data-action="event-del" data-id="'+ev.id+'" class="px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm font-semibold">Видалити</button>':'<span></span>')
+ +'<div class="flex gap-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Зберегти</button></div></div></form>');
+ $('#eventForm').addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  const text=f.get('text').trim(),done=!!f.get('done');
+  if(evId){ const x=plan.events.find(x=>x.id===evId); x.text=text; x.done=done; }
+  else plan.events.push({id:uid(),m:mId,w:wId,d:+d,text,done});
+  save(); closeModal(); renderPlan(); toast('Збережено ✔');
+ });
+}
+
+/* ================= GROUP / SETTINGS ================= */
+function openSettings(){
+ openModal(modalHead('Налаштування кабінету')
+ +'<form id="settingsForm" class="p-5 grid gap-3">'
+ +ta('Заклад','institution',db.institution)
+ +inp('Навчальний рік','year',db.year,true)
+ +inp('Директор закладу (для грифа затвердження)','director',db.director,true)
+ +inp('Назва групи','groupName',g().name,true)
+ +inp('Класний керівник (ПІБ повністю)','teacher',g().teacher,true)
+ +'<div class="flex justify-between items-center mt-2">'
+ +(Object.keys(db.groups).length>1?'<button type="button" data-action="group-delete" class="px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">Видалити поточну групу</button>':'<span></span>')
+ +'<div class="flex gap-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Зберегти</button></div></div></form>');
+ $('#settingsForm').addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  db.institution=f.get('institution').trim(); db.year=f.get('year').trim(); db.director=f.get('director').trim();
+  g().name=f.get('groupName').trim(); g().teacher=f.get('teacher').trim();
+  save(); closeModal(); renderApp(); toast('Налаштування збережено ✔');
+ });
+}
+function openNewGroup(){
+ openModal(modalHead('Нова група')
+ +'<form id="groupForm" class="p-5 grid gap-3">'
+ +inp('Назва групи (напр., 2ЛМ)','name','',true)
+ +inp('Класний керівник (ПІБ)','teacher','',true)
+ +'<label class="block"><span class="text-xs font-semibold text-slate-500">Початкові дані</span><select name="mode" class="mt-1 w-full px-3 py-2 rounded-xl border border-sky-200 text-sm">'
+ +'<option value="blank">З нуля (порожня сітка плану, без студентів)</option>'
+ +'<option value="structure">Копіювати структуру плану поточної групи (без позначок виконання)</option>'
+ +'<option value="copy">Повна копія поточної групи (студенти, соцпаспорт, план)</option>'
+ +'</select></label>'
+ +'<div class="flex justify-end gap-2 mt-2"><button type="button" data-action="modal-close" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Скасувати</button><button class="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Створити</button></div></form>');
+ $('#groupForm').addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target); const mode=f.get('mode');
+  const id='g'+uid();
+  let gr={id,name:f.get('name').trim(),teacher:f.get('teacher').trim(),students:[],social:emptySocial(),plan:Object.assign({events:[]},templateMonths())};
+  if(mode==='structure'){ gr.plan=JSON.parse(JSON.stringify(g().plan)); gr.plan.events.forEach(x=>x.done=false); }
+  if(mode==='copy'){ const src=JSON.parse(JSON.stringify(g())); gr.students=src.students; gr.social=src.social; gr.plan=src.plan; }
+  db.groups[id]=gr; db.activeGroupId=id; ui.openCats.clear();
+  save(); closeModal(); renderApp(); toast('Групу «'+gr.name+'» створено ✔');
+ });
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function doExport(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+ a.download='kabinet-'+g().name+'-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click(); URL.revokeObjectURL(a.href); toast('Резервну копію збережено ✔');
+}
+$('#importFile').addEventListener('change',e=>{
+ const file=e.target.files[0]; if(!file) return;
+ const r=new FileReader();
+ r.onload=()=>{ try{
+   const p=JSON.parse(r.result);
+   if(!p.groups||!p.activeGroupId) throw new Error('bad');
+   confirmDlg('Імпорт замінить усі поточні даниі. Продовжити?',()=>{ db=p; migrate(); save(); ui.openCats.clear(); renderApp(); toast('Дані імпортовано ✔'); });
+  }catch(err){ toast('Помилка: невірний файл JSON'); } };
+ r.readAsText(file); e.target.value='';
+});
+
+/* ================= PRINT ================= */
+function signName(full){
+ const p=String(full||'').trim().split(/\s+/);
+ return p.length>=2?(p[1]+' '+p[0].toUpperCase()):String(full||'').toUpperCase();
+}
+function pApprove(){ return '<div class="p-approve">ЗАТВЕРДЖУЮ<br>Директор КЗ СОР<br>«Шосткинський фаховий<br>медичний коледж»<br><br>___________ '+esc(db.director)+'</div>'; }
+function pHead(title,sub){
+ return '<div class="p-inst">'+esc(db.institution)+'</div>'+pApprove()
+ +'<div style="clear:both"></div><div class="p-title">'+title+'</div>'+(sub?'<div class="p-sub">'+sub+'</div>':'');
+}
+function pSign(){ return '<div class="p-sign">Класний керівник ____________________ '+esc(signName(g().teacher))+'</div>'; }
+function doPrint(html,landscape){
+ $('#pageStyle').textContent='@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:12mm 10mm}';
+ $('#printArea').innerHTML=html;
+ setTimeout(()=>window.print(),80);
+}
+function printList(){
+ const gr=g();
+ let h='<div class="p-list">'+pHead('Особисті дані студентів групи '+esc(gr.name),esc(db.year)+' • Класний керівник: '+esc(gr.teacher));
+ h+='<table><thead><tr><th>№</th><th>П.І.Б. студента</th><th>Стать/форма</th><th>Дата нар.</th><th>Адреса батьків</th><th>Телефон студента</th><th>Адреса у м. Шостка</th><th>П.І.Б. батьків</th><th>Місце роботи батьків</th><th>Телефон батьків</th></tr></thead><tbody>';
+ h+=gr.students.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.gf)+'</td><td>'+esc(s.birth)+'</td><td>'+esc(s.addr)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.addrSh||'—')+'</td><td>'+esc(s.parents)+'</td><td>'+esc(s.work)+'</td><td>'+esc(s.pphone)+'</td></tr>').join('');
+ h+='</tbody></table>'+pSign()+'</div>';
+ doPrint(h,true);
+}
+function catTable(cat,rows){
+ let h='<table><thead><tr><th style="width:6%">№</th>'+cat.cols.map(c=>'<th>'+esc(c.l)+'</th>').join('')+'</tr></thead><tbody>';
+ if(rows.length) h+=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+cat.cols.map(c=>'<td>'+esc(c.auto==='group'?g().name:(r[c.k]||''))+'</td>').join('')+'</tr>').join('');
+ else h+=Array.from({length:3},()=>'<tr class="p-empty"><td>&nbsp;</td>'+cat.cols.map(()=>'<td></td>').join('')+'</tr>').join('');
+ return h+'</tbody></table>';
+}
+function printPassport(){
+ let h=pHead('Соціальний паспорт','групи '+esc(g().name)+' • '+esc(db.year)+' • Класний керівник: '+esc(g().teacher));
+ CATS.forEach((cat,i)=>{
+  h+='<div class="'+(i===0?'p-first':'p-section')+'"><div class="p-h">Інформація '+esc(cat.about)+'<br>КЗ СОР «Шосткинський фаховий медичний коледж»<br>'+esc(db.year)+'</div>'+catTable(cat,g().social[cat.id])+'</div>';
+ });
+ h+=pSign(); doPrint(h,false);
+}
+function printCat(catId){
+ const cat=CATS.find(c=>c.id===catId);
+ let h=pHead('Соціальний паспорт групи '+esc(g().name),'Інформація '+esc(cat.about)+' • '+esc(db.year));
+ h+=catTable(cat,g().social[catId])+pSign(); doPrint(h,false);
+}
+function printCatPick(){
+ openModal(modalHead('Друк окремої категорії')+'<div class="p-4 grid gap-1 max-h-[60vh] overflow-y-auto">'
+ +CATS.map(c=>'<button data-action="cat-print" data-cat="'+c.id+'" class="text-left px-3 py-2 rounded-xl hover:bg-sky-50 text-sm flex justify-between items-center"><span>'+esc(c.title)+'</span><span class="text-xs text-slate-400">'+g().social[c.id].length+'</span></button>').join('')+'</div>');
+}
+function printPlan(){
+ const months=g().plan[ui.sem].months,plan=g().plan;
+ let h='<div class="p-plan">'+pHead('План виховної роботи','групи '+esc(g().name)+' • '+SEM_LABEL[ui.sem]+' '+esc(db.year)+' • Класний керівник: '+esc(g().teacher));
+ months.forEach((m,i)=>{
+  h+='<div class="'+(i===0?'p-first':'p-section')+'"><div class="p-h">'+esc(m.name)+'</div><table><thead><tr><th style="width:16%">Напрям виховання</th>'
+  +m.weeks.map(w=>'<th>'+esc(w.label)+'</th>').join('')+'</tr></thead><tbody>';
+  DIRS.forEach((d,di)=>{
+   h+='<tr><td><b>'+esc(d)+'</b></td>'+m.weeks.map(w=>{
+    const evs=plan.events.filter(e=>e.m===m.id&&e.w===w.id&&e.d===di);
+    return '<td>'+evs.map(e=>esc(e.text)).join('<br><br>')+'</td>';
+   }).join('')+'</tr>';
+  });
+  h+='</tbody></table></div>';
+ });
+ h+=pSign()+'</div>'; doPrint(h,true);
+}
+
+/* ================= ACTIONS / EVENTS ================= */
+const actions={
+ 'tab':el=>{ui.tab=el.dataset.tab;renderApp();},
+ 'modal-close':()=>closeModal(),
+ 'confirm-yes':()=>{const cb=pendingConfirm;closeModal();if(cb)cb();},
+ 'print-menu':()=>$('#printMenu').classList.toggle('hidden'),
+ 'print-list':()=>{$('#printMenu').classList.add('hidden');printList();},
+ 'print-passport':()=>{$('#printMenu').classList.add('hidden');printPassport();},
+ 'print-cat-pick':()=>{$('#printMenu').classList.add('hidden');printCatPick();},
+ 'print-plan':()=>{$('#printMenu').classList.add('hidden');printPlan();},
+ 'cat-print':el=>{closeModal();printCat(el.dataset.cat);},
+ 'export':()=>doExport(),
+ 'import':()=>$('#importFile').click(),
+ 'settings':()=>openSettings(),
+ 'group-new':()=>openNewGroup(),
+ 'group-delete':()=>{ const id=db.activeGroupId; confirmDlg('Видалити групу «'+g().name+'» з усіма даними?',()=>{ delete db.groups[id]; db.activeGroupId=Object.keys(db.groups)[0]; save(); renderApp(); toast('Групу видалено'); }); },
+ 'student-add':()=>openStudentModal(),
+ 'student-edit':el=>openStudentModal(el.dataset.id),
+ 'student-del':el=>{ const s=g().students.find(x=>x.id===el.dataset.id); confirmDlg('Видалити студента «'+s.name+'»?',()=>{ g().students=g().students.filter(x=>x.id!==s.id); save(); renderStudentRows(); renderHeader(); }); },
+ 'cat-toggle':el=>{ const id=el.dataset.id; ui.openCats.has(id)?ui.openCats.delete(id):ui.openCats.add(id); renderSocial(); },
+ 'soc-add':el=>openSocModal(el.dataset.cat),
+ 'soc-edit':el=>openSocModal(el.dataset.cat,el.dataset.id),
+ 'soc-del':el=>confirmDlg('Видалити запис?',()=>{ const c=el.dataset.cat; g().social[c]=g().social[c].filter(r=>r.id!==el.dataset.id); save(); renderSocial(); }),
+ 'sem':el=>{ui.sem=el.dataset.sem;renderPlan();},
+ 'cell-add':el=>openEventModal(el.dataset.m,el.dataset.w,+el.dataset.d),
+ 'event-edit':el=>{const ev=g().plan.events.find(x=>x.id===el.dataset.id);openEventModal(ev.m,ev.w,ev.d,ev.id);},
+ 'event-toggle':el=>{const ev=g().plan.events.find(x=>x.id===el.dataset.id);ev.done=!ev.done;save();renderPlan();},
+ 'event-del':el=>{ g().plan.events=g().plan.events.filter(x=>x.id!==el.dataset.id); save(); closeModal(); renderPlan(); },
+ 'week-add':el=>{ const m=g().plan[ui.sem].months.find(x=>x.id===el.dataset.m); promptDlg('Назва / дати нового тижня','Новий тиждень',v=>{ m.weeks.push({id:uid(),label:v}); save(); renderPlan(); }); },
+ 'week-edit':el=>{ const m=g().plan[ui.sem].months.find(x=>x.id===el.dataset.m); const w=m.weeks.find(x=>x.id===el.dataset.w); promptDlg('Змінити тиждень',w.label,v=>{ w.label=v; save(); renderPlan(); }); },
+ 'week-del':el=>{ const m=g().plan[ui.sem].months.find(x=>x.id===el.dataset.m); confirmDlg('Видалити тиждень разом із заходами?',()=>{ m.weeks=m.weeks.filter(w=>w.id!==el.dataset.w); g().plan.events=g().plan.events.filter(e=>e.w!==el.dataset.w); save(); renderPlan(); }); },
+ 'month-add':()=>promptDlg('Назва нового місяця','Новий місяць',v=>{ g().plan[ui.sem].months.push({id:uid(),name:v,weeks:[1,2,3,4].map(i=>({id:uid(),label:i+'-й тиждень'}))}); save(); renderPlan(); }),
+ 'month-edit':el=>{ const m=g().plan[ui.sem].months.find(x=>x.id===el.dataset.m); promptDlg('Перейменувати місяць',m.name,v=>{ m.name=v; save(); renderPlan(); }); },
+ 'month-del':el=>{ const m=g().plan[ui.sem].months.find(x=>x.id===el.dataset.m); confirmDlg('Видалити місяць «'+m.name+'» з усіма заходами?',()=>{ g().plan[ui.sem].months=g().plan[ui.sem].months.filter(x=>x.id!==m.id); g().plan.events=g().plan.events.filter(e=>e.m!==m.id); save(); renderPlan(); }); }
+};
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#printMenuWrap')) $('#printMenu').classList.add('hidden');
+ const el=e.target.closest('[data-action]');
+ if(el&&actions[el.dataset.action]) actions[el.dataset.action](el,e);
+});
+const inputs={ studentSearch:el=>{ui.search=el.value;renderStudentRows();} };
+const changes={
+ fGender:el=>{ui.fGender=el.value;renderStudentRows();},
+ fForm:el=>{ui.fForm=el.value;renderStudentRows();},
+ fLocal:el=>{ui.fLocal=el.value;renderStudentRows();},
+ groupSwitch:el=>{db.activeGroupId=el.value;save();ui.openCats.clear();renderApp();},
+ socStudent:el=>{
+  const st=g().students.find(s=>s.id===el.value); if(!st) return;
+  const form=$('#socForm'); const cat=CATS.find(c=>c.id===form.dataset.cat);
+  cat.cols.forEach(c=>{ const v=autoFillVal(st,c.k); if(v!==undefined&&form.elements[c.k]) form.elements[c.k].value=v; });
+ }
+};
+document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&inputs[el.dataset.input])inputs[el.dataset.input](el);});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&changes[el.dataset.change])changes[el.dataset.change](el);});
+
+/* ================= INIT ================= */
+load(); renderApp();
+</script>
+</body>
+</html>
